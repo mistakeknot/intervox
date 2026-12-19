@@ -23,7 +23,7 @@ Each subcommand maps to a skill and the table below is the entire surface area t
 | `/intervox analyze` | The voice-analyzer agent writes the prose profile; every claim cites a quote or a number. |
 | `/intervox compare <path>` | How close is existing text to your voice? Score plus deviations. |
 | `/intervox optimize` | Cut the profile's token cost without dropping rules. |
-| `/intervox migrate` | Import interfluence corpora and the intervoice profile. |
+| `/intervox housecheck [gate] [paths]` | Vale GSV + stylometric `.voicepaths` check (report card per file). |
 
 ## The loop
 
@@ -68,4 +68,4 @@ The profile format is one `## Foundation` section (invariants, hard bans) plus `
 claude plugin install intervox@interagency-marketplace
 ```
 
-Coming from a predecessor: first run `/intervox migrate`, then `/intervox fingerprint`. Starting fresh: run `/intervox ingest` with 20,000+ words of your own pre-LLM writing (the floor for a trustworthy baseline; less works, noisily), then `/intervox fingerprint`. That's it. Finally, if a lint feature keeps flagging vocabulary you legitimately use, override it in `lexicon.json` rather than fighting the gate.
+Starting fresh (or importing older samples): run `/intervox ingest` with 20,000+ words of your own pre-LLM writing (the floor for a trustworthy baseline; less works, noisily), then `/intervox fingerprint`. That's it. Finally, if a lint feature keeps flagging vocabulary you legitimately use, override it in `lexicon.json` rather than fighting the gate.

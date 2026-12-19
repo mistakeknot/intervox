@@ -32,7 +32,7 @@ profile_path() {
     printf '%s\n' "$xdg/intervox/voice-profile.md"; return
   fi
   if [[ -f "$xdg/intervoice/voice-profile.md" ]]; then
-    echo "intervox: using legacy intervoice profile path; run /intervox migrate to move it" >&2
+    echo "intervox: using legacy intervoice profile path; symlink or copy it to $xdg/intervox/voice-profile.md" >&2
     printf '%s\n' "$xdg/intervoice/voice-profile.md"; return
   fi
   printf '%s\n' "$xdg/intervox/voice-profile.md"

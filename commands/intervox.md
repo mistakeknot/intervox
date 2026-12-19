@@ -1,22 +1,22 @@
 ---
-description: Voice engine with a closed loop — apply, lint, fingerprint, ingest, analyze, compare, optimize, migrate
-argument-hint: "<apply|lint|fingerprint|ingest|analyze|compare|optimize|migrate|registers> [args]"
+description: Voice engine with a closed loop — routes to intervox:aleph-voice across apply, lint, housecheck, compare, fingerprint, ingest, analyze, optimize, registers
+argument-hint: "<apply|lint|housecheck|compare|fingerprint|ingest|analyze|optimize|registers> [args]"
 ---
 
 # /intervox
 
-Dispatch to the matching intervox skill based on the first argument in `$ARGUMENTS`:
+Load **`intervox:aleph-voice`** and execute the matching mode from `$ARGUMENTS`:
 
-| Subcommand | Skill | Notes |
+| Subcommand | Mode in `intervox:aleph-voice` | Notes |
 |---|---|---|
-| `apply [--register=<r>] <path or text>` | apply | Closed-loop rewrite with verification report card |
-| `lint <path or text>` | lint | Fingerprint-relative LLMism/voice report |
-| `fingerprint` | fingerprint | Rebuild baselines from corpus |
-| `ingest <files...>` | ingest | Add samples with provenance |
-| `analyze` | analyze | Voice-analyzer agent writes/updates the prose profile |
-| `compare <path>` | compare | Score existing text against the voice |
-| `optimize` | optimize | Token-trim the prose profile |
-| `migrate` | migrate | Import from intervoice/interfluence |
-| `registers` | — | Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/resolve-register.sh --list` and show the result |
+| `apply [--register=<r>] <path or text>` | `apply` | Closed-loop rewrite with verification report card |
+| `lint <path or text>` | `lint` | Fingerprint-relative 18-feature LLMism/voice report |
+| `housecheck [gate] [paths...]` | `housecheck` | Vale GSV + stylometric `.voicepaths` check |
+| `compare <path>` | `compare` | Score existing text against the measured baseline |
+| `fingerprint` | `corpus fingerprint` | Rebuild stylometric baselines from corpus |
+| `ingest <files...>` | `corpus ingest` | Add unmodified writing samples with provenance |
+| `analyze` | `corpus analyze` | `voice-analyzer` agent drafts/updates prose profile |
+| `optimize` | `corpus optimize` | Token-trim `voice-profile.md` without dropping rules |
+| `registers` | — | Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-register.sh" --list` |
 
-No subcommand: show this table plus current state — whether a profile is found (run the resolver with `--list`), whether fingerprints exist (`ls ${XDG_CONFIG_HOME:-$HOME/.config}/intervox/fingerprints/ 2>/dev/null`), and corpus size (`find ${XDG_CONFIG_HOME:-$HOME/.config}/intervox/corpus -name '*.md' 2>/dev/null | wc -l` samples).
+No subcommand: show this table plus current state — profile availability (`resolve-register.sh --list`), fingerprints (`ls "${XDG_CONFIG_HOME:-$HOME/.config}/intervox/fingerprints/" 2>/dev/null`), and corpus count (`find "${XDG_CONFIG_HOME:-$HOME/.config}/intervox/corpus" -name '*.md' 2>/dev/null | wc -l`).
