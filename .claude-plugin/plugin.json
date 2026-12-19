@@ -18,8 +18,10 @@
     "prose"
   ],
   "skills": [
+    "./skills/aleph-voice",
     "./skills/apply",
     "./skills/lint",
+    "./skills/housecheck",
     "./skills/fingerprint",
     "./skills/ingest",
     "./skills/analyze",
