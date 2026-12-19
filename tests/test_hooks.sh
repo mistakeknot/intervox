@@ -33,6 +33,8 @@ git -C "$UNDECLARED_REPO" add notes.txt
 
 test -x "$ADVISORY"
 test -x "$COMMIT_GATE"
+test -f "$ROOT_DIR/hooks/voice-commit-parse.py"
+bash -n "$COMMIT_GATE"
 
 python3 - "$HOOKS_JSON" "$ROOT_DIR/.claude-plugin/plugin.json" "$ROOT_DIR/kimi.plugin.json" <<'PY'
 import json
@@ -97,6 +99,38 @@ undeclared_gate_output="$(printf '%s\n' "$undeclared_gate_input" | XDG_CONFIG_HO
 non_commit_input="$(python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":"git status"}}))' "$DECLARED_REPO")"
 non_commit_output="$(printf '%s\n' "$non_commit_input" | XDG_CONFIG_HOME="$CONFIG" "$COMMIT_GATE")"
 [[ -z "$non_commit_output" ]]
+
+# Fast-path non-commit calls must exit before invoking jq/python3/git.
+SENTINEL_BIN="$TMP_DIR/sentinel-bin"
+SENTINEL_LOG="$TMP_DIR/sentinel.log"
+mkdir -p "$SENTINEL_BIN"
+for tool in jq python3 git; do
+  printf '#!/usr/bin/env bash\necho "%s" >> "%s"\nexit 99\n' "$tool" "$SENTINEL_LOG" >"$SENTINEL_BIN/$tool"
+  chmod +x "$SENTINEL_BIN/$tool"
+done
+for cmd in "ls -la" "pytest -q" "git status" "git diff --cached" "git log -n 5"; do
+  fast_input="$(python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$DECLARED_REPO" "$cmd")"
+  fast_output="$(printf '%s\n' "$fast_input" | PATH="$SENTINEL_BIN:$PATH" XDG_CONFIG_HOME="$CONFIG" "$COMMIT_GATE")"
+  [[ -z "$fast_output" ]]
+done
+[[ ! -e "$SENTINEL_LOG" ]]
+
+# Real git commit variants from outside cwd (git -C, cd &&, JSON \u escape) must still block.
+OUTSIDE_DIR="$TMP_DIR/outside"
+mkdir -p "$OUTSIDE_DIR"
+for variant in \
+  "git -C $DECLARED_REPO commit -m update" \
+  "git --git-dir=$DECLARED_REPO/.git commit -m update" \
+  "cd $DECLARED_REPO && git commit -m update" \
+  "FOO=bar git -C $DECLARED_REPO commit -m update"; do
+  variant_input="$(python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":sys.argv[2]}}))' "$OUTSIDE_DIR" "$variant")"
+  variant_output="$(printf '%s\n' "$variant_input" | XDG_CONFIG_HOME="$CONFIG" "$COMMIT_GATE")"
+  python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["decision"] == "block"; assert "HOUSE-STYLE GATE:" in d["reason"]' <<<"$variant_output"
+done
+
+unicode_commit_input="$(printf '{"cwd":"%s","tool_input":{"command":"\\u0067it commit -F /tmp/message"}}' "$DECLARED_REPO")"
+unicode_commit_output="$(printf '%s\n' "$unicode_commit_input" | XDG_CONFIG_HOME="$CONFIG" "$COMMIT_GATE")"
+python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["decision"] == "block"; assert "HOUSE-STYLE GATE:" in d["reason"]' <<<"$unicode_commit_output"
 
 skip_input="$(python3 -c 'import json,sys; print(json.dumps({"cwd":sys.argv[1],"tool_input":{"command":"VOICEGATE=skip git commit -F /tmp/message"}}))' "$DECLARED_REPO")"
 skip_output="$(printf '%s\n' "$skip_input" | XDG_CONFIG_HOME="$CONFIG" "$COMMIT_GATE")"
